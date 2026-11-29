@@ -1,0 +1,662 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f4f7f5;
+  color: #24332c;
+  font-family: Arial, sans-serif;
+  padding-bottom: 85px;
+}
+
+.header {
+  background: #145B46;
+  color: white;
+  padding: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  width: 45px;
+  height: 45px;
+  background: white;
+  color: #145B46;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.header small {
+  color: #d9eee4;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.language {
+  background: #ffffff25;
+  color: white;
+  padding: 9px 13px;
+  border-radius: 9px;
+}
+
+.welcome {
+  margin: 15px;
+  padding: 22px;
+  border-radius: 17px;
+  background: #145B46;
+  color: white;
+}
+
+.welcome h2 {
+  font-size: 22px;
+}
+
+.welcome p {
+  line-height: 1.8;
+  color: #e0eee7;
+}
+
+.search {
+  display: flex;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.search input {
+  width: 100%;
+  min-width: 0;
+  padding: 13px;
+  border: none;
+  border-radius: 9px;
+}
+
+.search button,
+.community button {
+  background: #e6b94e;
+  color: #253a2d;
+  border-radius: 9px;
+  padding: 12px;
+  font-weight: bold;
+}
+
+.section {
+  margin: 20px 15px;
+}
+
+.section h3 {
+  margin-bottom: 15px;
+}
+
+.services {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.service {
+  background: white;
+  padding: 17px 10px;
+  text-align: center;
+  border-radius: 13px;
+  box-shadow: 0 2px 8px #00000008;
+  border: 1px solid #e8eee9;
+}
+
+.service .emoji {
+  font-size: 30px;
+}
+
+.service h4 {
+  margin: 9px 0 4px;
+  font-size: 15px;
+}
+
+.service p {
+  font-size: 12px;
+  color: #718078;
+  margin: 0;
+}
+
+.community {
+  background: white;
+  padding: 18px;
+  border-radius: 13px;
+  border-right: 4px solid #145B46;
+}
+
+.community p {
+  color: #718078;
+  font-size: 14px;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 5px;
+  box-shadow: 0 -3px 15px #00000010;
+  z-index: 5;
+}
+
+.bottom-nav button {
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 19px;
+  color: #145B46;
+}
+
+.bottom-nav small {
+  font-size: 11px;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #0009;
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.modal-content {
+  width: 100%;
+  max-width: 450px;
+  background: white;
+  border-radius: 15px;
+  padding: 22px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.close {
+  float: left;
+  background: #eee;
+  padding: 8px 12px;
+  border-radius: 7px;
+}
+
+.modal-content input,
+.modal-content textarea,
+.modal-content select {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-family: inherit;
+}
+
+.modal-content textarea {
+  min-height: 100px;
+}
+
+.submit {
+  width: 100%;
+  padding: 13px;
+  background: #145B46;
+  color: white;
+  border-radius: 9px;
+  margin-top: 10px;
+}
+
+.report-item {
+  background: white;
+  padding: 14px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid #eee;
+}
+
+.empty {
+  color: #888;
+  font-size: 13px;
+}
+
+/* =========================
+   SANAD V2 - WATER & HEALTH
+========================= */
+
+.service-page {
+  text-align: right;
+}
+
+.service-page .page-icon {
+  font-size: 48px;
+  text-align: center;
+  margin: 10px 0;
+}
+
+.service-page h2 {
+  color: #145B46;
+  text-align: center;
+  margin: 10px 0;
+}
+
+.service-page > p {
+  color: #718078;
+  text-align: center;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+
+.info-card {
+  background: #f4f8f5;
+  border: 1px solid #e2ece5;
+  border-radius: 12px;
+  padding: 15px;
+  margin: 12px 0;
+}
+
+.info-card h3 {
+  color: #145B46;
+  font-size: 16px;
+  margin: 0 0 9px;
+}
+
+.info-card p {
+  color: #65746b;
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 0;
+}
+
+.status {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #e2f2e8;
+  color: #145B46;
+  font-size: 12px;
+}
+
+.action-button {
+  background: #145B46;
+  color: white;
+  border-radius: 9px;
+  padding: 12px 18px;
+  margin-top: 13px;
+  width: 100%;
+  font-weight: bold;
+}
+
+.notice {
+  background: #fff8e6;
+  border-right: 4px solid #e6b94e;
+  padding: 12px;
+  margin-top: 15px;
+  border-radius: 8px;
+  color: #735b24;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.modal-content label {
+  display: block;
+  margin-top: 12px;
+  color: #145B46;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.modal-content input:focus,
+.modal-content textarea:focus,
+.modal-content select:focus {
+  outline: 2px solid #145B46;
+  border-color: #145B46;
+}
+
+.action-button:active,
+.submit:active,
+.search button:active {
+  transform: scale(0.98);
+}
+
+.service {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.service:active {
+  transform: scale(0.97);
+}
+
+.report-item small {
+  display: block;
+  color: #718078;
+  margin-top: 7px;
+}
+
+@media (min-width: 600px) {
+  .modal-content {
+    max-width: 520px;
+  }
+
+  .services {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* SANAD V2 - Interactive Water Map */
+
+#waterMap {
+  width: 100%;
+  height: 350px;
+  border-radius: 13px;
+  border: 2px solid #dce9df;
+  margin: 15px 0;
+  z-index: 1;
+  background: #e8eee9;
+}
+
+.map-legend {
+  background: #e5f2e9;
+  color: #145B46;
+  padding: 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: bold;
+  margin: 12px 0;
+}
+
+.leaflet-popup-content {
+  font-family: Arial, sans-serif;
+  line-height: 1.8;
+  text-align: right;
+}
+
+.leaflet-container {
+  font-family: Arial, sans-serif;
+}
+
+@media (max-width: 400px) {
+  #waterMap {
+    height: 300px;
+  }
+}
+
+/* SANAD - Numbered Water Markers */
+
+.water-marker {
+  background: #145B46;
+  color: white;
+  border: 2px solid white;
+  border-radius: 50% 50% 50% 0;
+  width: 34px;
+  height: 34px;
+  transform: rotate(-45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 12px;
+  box-shadow: 0 2px 6px #0005;
+}
+
+.water-marker span {
+  transform: rotate(45deg);
+}
+
+/* SANAD V2 - Water Map */
+
+#waterMap {
+  width: 100%;
+  height: 450px;
+  min-height: 350px;
+  border-radius: 15px;
+  border: 2px solid #dce9e1;
+  background: #e8efeb;
+  z-index: 1;
+}
+
+.service-page {
+  text-align: center;
+}
+
+.service-page h2 {
+  color: #145B46;
+  margin: 20px 0;
+}
+
+.page-icon {
+  font-size: 65px;
+  margin-top: 10px;
+}
+
+.water-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background: white;
+  border-radius: 12px;
+  margin: 15px 0;
+  border: 1px solid #dce9e1;
+}
+
+.water-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  font-size: 12px;
+  direction: ltr;
+}
+
+.water-table th {
+  background: #145B46;
+  color: white;
+  padding: 12px 8px;
+}
+
+.water-table td {
+  padding: 11px 8px;
+  border-bottom: 1px solid #e5eee8;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.water-table tr:nth-child(even) {
+  background: #f0f7f3;
+}
+
+.water-table a {
+  color: #145B46;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.info-card {
+  background: #f2f8f4;
+  padding: 18px;
+  border-radius: 15px;
+  margin: 18px 0;
+  text-align: right;
+}
+
+.map-legend {
+  background: #e5f2e9;
+  color: #145B46;
+  padding: 15px;
+  border-radius: 12px;
+  margin: 15px 0;
+  font-weight: bold;
+}
+
+.action-button {
+  background: #145B46;
+  color: white;
+  padding: 14px;
+  border-radius: 10px;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.notice {
+  background: #fff8e8;
+  padding: 12px;
+  border-radius: 10px;
+  margin: 15px 0;
+  line-height: 1.8;
+}
+
+/* SANAD V2 - Water and Health */
+
+.service-page {
+  text-align: right;
+  direction: rtl;
+  padding-bottom: 15px;
+}
+
+.service-page h2 {
+  color: #145B46;
+  text-align: center;
+  font-size: 25px;
+  margin: 20px 0;
+}
+
+.page-icon {
+  text-align: center;
+  font-size: 65px;
+  margin: 10px;
+}
+
+.page-subtitle {
+  text-align: center;
+  color: #78847e;
+  font-size: 17px;
+  margin: 20px 0;
+}
+
+.map-legend {
+  background: #e6f2eb;
+  color: #145B46;
+  padding: 20px;
+  margin: 20px 0;
+  border-radius: 15px;
+  font-weight: bold;
+}
+
+.info-card {
+  background: #f1f7f3;
+  border: 1px solid #e0ebe4;
+  border-radius: 20px;
+  padding: 20px;
+  margin: 18px 0;
+  line-height: 1.9;
+}
+
+.info-card h3 {
+  color: #145B46;
+  margin-top: 0;
+}
+
+.water-stats {
+  background: #f1f7f3;
+  color: #66756d;
+}
+
+.water-stats strong {
+  color: #145B46;
+  font-size: 19px;
+}
+
+#waterMap {
+  width: 100%;
+  height: 520px;
+  border-radius: 18px;
+  border: 2px solid #dce9e1;
+  margin: 20px 0;
+  background: #e8efeb;
+  z-index: 1;
+}
+
+.water-point-item {
+  display: inline-block;
+  background: white;
+  color: #145B46;
+  border: 1px solid #dce9e1;
+  padding: 10px 13px;
+  margin: 5px;
+  border-radius: 9px;
+  font-weight: bold;
+}
+
+.notice {
+  background: #fff8e8;
+  color: #78632d;
+  padding: 15px;
+  margin: 15px 0;
+  border-radius: 12px;
+  line-height: 1.8;
+  font-size: 13px;
+}
+
+.action-button {
+  width: 100%;
+  background: #145B46;
+  color: white;
+  padding: 15px;
+  margin: 12px 0;
+  border-radius: 12px;
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.status {
+  color: #145B46;
+  font-weight: bold;
+}
+
+.service-page label {
+  display: block;
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+.service-page input,
+.service-page textarea,
+.service-page select {
+  width: 100%;
+  padding: 13px;
+  margin-top: 8px;
+  border: 1px solid #dce5df;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.service-page textarea {
+  min-height: 110px;
+}
+
+.leaflet-popup-content {
+  font-family: Arial, sans-serif;
+  line-height: 1.8;
+}
