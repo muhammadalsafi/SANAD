@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#142B46">
+  <meta name="description" content="سند - منصة الخدمات المجتمعية السودانية">
+  <title>سند SANAD</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="logo">س</div>
+    <div>
+      <h1>SANAD</h1>
+      <small>منصة المجتمع السوداني</small>
+    </div>
+  </div>
+  <button class="language" onclick="changeLanguage()">عربي</button>
+</header>
+
+<main>
+  <section class="welcome">
+    <h2 id="welcomeTitle">مرحباً بك في سند 👋</h2>
+    <p id="welcomeText">كل الخدمات التي يحتاجها المجتمع السوداني في مكان واحد.</p>
+    <div class="search">
+      <input id="searchInput" placeholder="ابحث عن خدمة أو معلومة...">
+      <button onclick="searchServices()">بحث</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <h3>خدماتنا الرئيسية</h3>
+    <div class="services" id="services"></div>
+  </section>
+
+  <section class="section">
+    <h3>مساحة المجتمع</h3>
+    <div class="community">
+      <h4>هل لديك مشكلة أو مقترح؟</h4>
+      <p>شاركنا رأيك للمساهمة في تحسين الخدمات.</p>
+      <button onclick="openReport()">إرسال مشاركة</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <h3>آخر المشاركات</h3>
+    <div id="reports">
+      <p class="empty">لا توجد مشاركات حتى الآن.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button onclick="goHome()">🏠<small>الرئيسية</small></button>
+  <button onclick="showAll()">📋<small>الخدمات</small></button>
+  <button onclick="openReport()">✍️<small>مشاركة</small></button>
+  <button onclick="showAbout()">ℹ️<small>حول سند</small></button>
+</nav>
+
+<div id="modal" class="modal">
+  <div class="modal-content">
+    <button class="close" onclick="closeModal()">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+
+</html
