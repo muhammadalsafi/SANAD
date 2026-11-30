@@ -989,6 +989,7 @@ function changeLanguage() {
 function initSanad() {
   renderServices();
   renderReports();
+  testSupabaseConnection();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js")
