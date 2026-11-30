@@ -16,6 +16,18 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY
 );
+async function testSupabaseConnection() {
+  const { data, error } = await supabaseClient
+    .from("water_points")
+    .select("number")
+    .limit(1);
+
+  if (error) {
+    alert("فشل الاتصال: " + error.message);
+  } else {
+    alert("تم الاتصال بقاعدة بيانات SANAD بنجاح");
+  }
+}
 const services = [
   {icon:"🏥",name:"الصحة",desc:"المراكز والخدمات الصحية"},
   {icon:"💧",name:"المياه",desc:"نقاط المياه والخدمات"},
