@@ -7,7 +7,15 @@
 // =========================================
 // 1. قائمة الخدمات
 // =========================================
+// Supabase Connection
+const SUPABASE_URL = "https://pufcxtxtxabbgpoughmo.supabase.co";
 
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_u4DJw9p7ULwmWOKD_Q6XzA_SXwH9XdD";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+);
 const services = [
   {icon:"🏥",name:"الصحة",desc:"المراكز والخدمات الصحية"},
   {icon:"💧",name:"المياه",desc:"نقاط المياه والخدمات"},
