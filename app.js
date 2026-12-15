@@ -990,7 +990,25 @@ function changeLanguage() {
 // =========================================
 // 21. تشغيل التطبيق
 // =========================================
+// =========================================
+// اختبار الاتصال بقاعدة بيانات SANAD
+// =========================================
 
+async function testSupabaseConnection() {
+  try {
+    const { data, error } = await supabaseClient
+      .from("water_points")
+      .select("id")
+      .limit(1);
+
+    if (error) throw error;
+
+    console.log("SANAD: Supabase connected successfully", data);
+
+  } catch (error) {
+    console.error("SANAD: Supabase connection failed:", error.message);
+  }
+}
 function initSanad() {
   renderServices();
   renderReports();
