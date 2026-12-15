@@ -7,7 +7,18 @@
 // =========================================
 // 1. قائمة الخدمات
 // =========================================
+// =========================================
+// اتصال قاعدة بيانات SANAD - Supabase
+// =========================================
 
+const SUPABASE_URL = "https://pufcxtxtxabbgpoughmo.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY = "ضع_المفتاح_العام_هنا";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
 const services = [
   {icon:"🏥",name:"الصحة",desc:"المراكز والخدمات الصحية"},
   {icon:"💧",name:"المياه",desc:"نقاط المياه والخدمات"},
