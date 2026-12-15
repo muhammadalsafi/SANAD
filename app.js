@@ -18,7 +18,7 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
 );
-1. قائمة الخدمات
+// 1. قائمة الخدمات
 // =========================================
 const services = [
   {icon:"🏥",name:"الصحة",desc:"المراكز والخدمات الصحية"},
