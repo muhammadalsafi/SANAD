@@ -1,26 +1,25 @@
 
 /* =========================================
-   SANAD - منصة الخدمات المجتمعية السودانية
-   الإصدار V2.1
-   ========================================= */
+   SANAD - V3.2
+   Supabase + Admin Authentication
+========================================= */
 
-// =========================================
-// 
-// =========================================
-// اتصال قاعدة بيانات SANAD - Supabase
-// =========================================
-
+// 1. SUPABASE
 const SUPABASE_URL = "https://pufcxtxtxabbgpoughmo.supabase.co";
-
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_u4DJw9p7ULwmWOKD_Q6XzA_SXwH9XdD";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
 );
-// =========================================
-// 1. قائمة الخدمات
-// =========================================
+
+let isSanadAdmin = false;
+let currentUser = null;
+let waterMap = null;
+let waterRecords = {};
+let waterDataLoaded = false;
+
+// 2. SERVICES
 const services = [
   {icon:"🏥",name:"الصحة",desc:"المراكز والخدمات الصحية"},
   {icon:"💧",name:"المياه",desc:"نقاط المياه والخدمات"},
@@ -34,10 +33,7 @@ const services = [
   {icon:"🏛️",name:"الخدمات العامة",desc:"الخدمات والوثائق"}
 ];
 
-// =========================================
-// 2. بيانات نقاط المياه - 30 نقطة
-// =========================================
-
+// 3. WATER POINTS - 30 POINTS
 const waterPoints = [
   {number:1,lat:15.140741,lng:22.148613,elevation:960.27},
   {number:2,lat:15.139321,lng:22.146695,elevation:952.97},
@@ -71,14 +67,19 @@ const waterPoints = [
   {number:30,lat:15.136804,lng:22.155952,elevation:952.86}
 ];
 
-let waterMap = null;
-
-// =========================================
-// 3. الأدوات العامة
-// =========================================
-
+// 4. GENERAL HELPERS
 function getElement(id) {
   return document.getElementById(id);
+}
+
+function escapeWaterText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
 }
 
 function showModal() {
@@ -96,20 +97,203 @@ function closeModal() {
   }
 }
 
-function escapeWaterText(value) {
-  return String(value || "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
+function getLocalWaterRecords() {
+  try {
+    return JSON.parse(
+      localStorage.getItem("sanad_water_records") || "{}"
+    );
+  } catch {
+    return {};
+  }
 }
 
-// =========================================
-// 4. عرض الخدمات
-// =========================================
+function saveLocalWaterRecords(records) {
+  try {
+    localStorage.setItem(
+      "sanad_water_records",
+      JSON.stringify(records)
+    );
+    return true;
+  } catch {
+    alert("تعذر الحفظ على الجهاز.");
+    return false;
+  }
+}
 
+// 5. ADMIN AUTHENTICATION
+async function checkAdminStatus() {
+  isSanadAdmin = false;
+  currentUser = null;
+
+  try {
+    const {data: sessionData, error: sessionError} =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    currentUser = sessionData.session?.user || null;
+
+    if (!currentUser) return false;
+
+    const {data, error} = await supabaseClient.rpc(
+      "is_sanad_admin"
+    );
+
+    if (error) throw error;
+
+    isSanadAdmin = data === true;
+    return isSanadAdmin;
+
+  } catch (error) {
+    console.error("Admin check:", error);
+    isSanadAdmin = false;
+    return false;
+  }
+}
+
+async function adminLogin() {
+  getElement("modalBody").innerHTML = `
+    <div class="service-page" dir="rtl">
+      <div class="page-icon">🔐</div>
+      <h2>تسجيل دخول المدير</h2>
+
+      <form id="adminLoginForm">
+        <label>البريد الإلكتروني</label>
+        <input id="adminEmail" type="email"
+          required autocomplete="username"
+          placeholder="البريد الإلكتروني">
+
+        <label>كلمة المرور</label>
+        <input id="adminPassword" type="password"
+          required autocomplete="current-password"
+          placeholder="كلمة المرور">
+
+        <button class="submit" type="submit">
+          تسجيل الدخول
+        </button>
+      </form>
+    </div>
+  `;
+
+  showModal();
+
+  getElement("adminLoginForm").onsubmit = async function(e) {
+    e.preventDefault();
+
+    const email = getElement("adminEmail").value.trim();
+    const password = getElement("adminPassword").value;
+
+    const button = this.querySelector("button[type=submit]");
+    button.disabled = true;
+    button.textContent = "جاري التحقق...";
+
+    try {
+      const {error} = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      const allowed = await checkAdminStatus();
+
+      if (!allowed) {
+        await supabaseClient.auth.signOut();
+        currentUser = null;
+        isSanadAdmin = false;
+        throw new Error("هذا الحساب ليس لديه صلاحية المدير.");
+      }
+
+      alert("تم تسجيل دخول المدير بنجاح.");
+      await showWaterPage();
+
+    } catch (error) {
+      alert("تعذر تسجيل الدخول: " + error.message);
+      button.disabled = false;
+      button.textContent = "تسجيل الدخول";
+    }
+  };
+}
+
+async function adminLogout() {
+  const {error} = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert("تعذر تسجيل الخروج: " + error.message);
+    return;
+  }
+
+  isSanadAdmin = false;
+  currentUser = null;
+
+  alert("تم تسجيل الخروج.");
+  showWaterPage();
+}
+
+// 6. LOAD WATER POINTS FROM SUPABASE
+async function loadWaterData() {
+  waterDataLoaded = false;
+
+  const {data, error} = await supabaseClient
+    .from("water_points")
+    .select("number,latitude,longitude,elevation,status,responsible")
+    .order("number", {ascending:true});
+
+  if (error) {
+    console.error("Water data error:", error);
+    throw error;
+  }
+
+  const local = getLocalWaterRecords();
+  waterRecords = {};
+
+  (data || []).forEach(row => {
+    const localRecord = local[row.number] || {};
+
+    waterRecords[row.number] = {
+      status: row.status || "غير محددة",
+      responsible: row.responsible || "",
+      notes: localRecord.notes || "",
+      updated: localRecord.updated || "",
+      maintenance: localRecord.maintenance || []
+    };
+  });
+
+  waterDataLoaded = true;
+  return data || [];
+}
+
+function getWaterStatus(number) {
+  return waterRecords[number] || {
+    status:"غير محددة",
+    responsible:"",
+    notes:"",
+    updated:"",
+    maintenance:[]
+  };
+}
+
+function getWaterStats() {
+  return {
+    working: waterPoints.filter(p =>
+      getWaterStatus(p.number).status === "تعمل"
+    ).length,
+
+    stopped: waterPoints.filter(p =>
+      getWaterStatus(p.number).status === "متوقفة"
+    ).length,
+
+    maintenance: waterPoints.filter(p =>
+      getWaterStatus(p.number).status === "تحتاج صيانة"
+    ).length,
+
+    unknown: waterPoints.filter(p =>
+      getWaterStatus(p.number).status === "غير محددة"
+    ).length
+  };
+}
+
+// 7. SERVICES
 function renderServices(list = services) {
   const container = getElement("services");
   if (!container) return;
@@ -137,10 +321,6 @@ function renderServices(list = services) {
   });
 }
 
-// =========================================
-// 5. فتح الأقسام
-// =========================================
-
 function openService(name) {
   if (name === "المياه") {
     showWaterPage();
@@ -156,83 +336,45 @@ function openService(name) {
     <div class="service-page">
       <h2>${escapeWaterText(name)}</h2>
       <p>مرحباً بك في قسم ${escapeWaterText(name)} بمنصة سند.</p>
-      <p>سيتم إضافة الخدمات والمعلومات الموثوقة لهذا القسم قريباً.</p>
+      <p>سيتم إضافة المعلومات والخدمات لهذا القسم قريباً.</p>
     </div>
   `;
 
   showModal();
 }
 
-// =========================================
-// 6. إدارة بيانات المياه
-// =========================================
-
-function getWaterRecords() {
-  try {
-    return JSON.parse(
-      localStorage.getItem("sanad_water_records") || "{}"
-    );
-  } catch (error) {
-    return {};
-  }
-}
-
-function saveWaterRecords(records) {
-  try {
-    localStorage.setItem(
-      "sanad_water_records",
-      JSON.stringify(records)
-    );
-    return true;
-  } catch (error) {
-    alert("تعذر حفظ بيانات المياه.");
-    return false;
-  }
-}
-
-function getWaterStatus(number) {
-  const records = getWaterRecords();
-
-  return records[number] || {
-    status: "غير محددة",
-    responsible: "",
-    notes: "",
-    updated: "",
-    maintenance: []
-  };
-}
-
-function getWaterStats() {
-  const records = getWaterRecords();
-
-  return {
-    working: waterPoints.filter(p =>
-      records[p.number]?.status === "تعمل"
-    ).length,
-
-    stopped: waterPoints.filter(p =>
-      records[p.number]?.status === "متوقفة"
-    ).length,
-
-    maintenance: waterPoints.filter(p =>
-      records[p.number]?.status === "تحتاج صيانة"
-    ).length,
-
-    unknown: waterPoints.filter(p =>
-      !records[p.number] ||
-      records[p.number].status === "غير محددة"
-    ).length
-  };
-}
-
-// =========================================
-// 7. صفحة المياه
-// =========================================
-
-function showWaterPage() {
+// 8. WATER PAGE
+async function showWaterPage() {
   if (waterMap) {
     waterMap.remove();
     waterMap = null;
+  }
+
+  getElement("modalBody").innerHTML = `
+    <div class="service-page water-page" dir="rtl">
+      <div class="page-icon">💧</div>
+      <h2>نقاط المياه</h2>
+      <p class="page-subtitle">معسكر Goudrane - تشاد</p>
+      <p>جاري تحميل بيانات نقاط المياه...</p>
+    </div>
+  `;
+
+  showModal();
+
+  try {
+    await checkAdminStatus();
+    await loadWaterData();
+
+  } catch (error) {
+    getElement("modalBody").innerHTML = `
+      <div class="service-page" dir="rtl">
+        <h2>تعذر تحميل نقاط المياه</h2>
+        <p>${escapeWaterText(error.message)}</p>
+        <button class="action-button"
+          onclick="showWaterPage()">إعادة المحاولة</button>
+      </div>
+    `;
+    return;
   }
 
   const stats = getWaterStats();
@@ -241,40 +383,45 @@ function showWaterPage() {
     <div class="service-page water-page" dir="rtl">
 
       <div class="page-icon">💧</div>
-
-      <h2>إدارة نقاط المياه</h2>
+      <h2>نقاط المياه</h2>
       <p class="page-subtitle">معسكر Goudrane - تشاد</p>
 
       <div class="info-card water-stats">
         <h3>📊 إحصائيات المياه</h3>
-
-        <p>إجمالي النقاط:
-          <strong>${waterPoints.length}</strong>
-        </p>
-
+        <p>إجمالي النقاط: <strong>${waterPoints.length}</strong></p>
         <p>🟢 تعمل: <strong>${stats.working}</strong></p>
         <p>🔴 متوقفة: <strong>${stats.stopped}</strong></p>
         <p>🟠 تحتاج صيانة: <strong>${stats.maintenance}</strong></p>
         <p>⚪ غير محددة: <strong>${stats.unknown}</strong></p>
       </div>
 
+      <div class="info-card">
+        <h3>حساب الإدارة</h3>
+        ${
+          isSanadAdmin
+          ? `
+            <p>مرحباً بالمدير</p>
+            <button class="action-button"
+              onclick="adminLogout()">تسجيل خروج المدير</button>
+          `
+          : `
+            <button class="action-button"
+              onclick="adminLogin()">🔐 دخول المدير</button>
+          `
+        }
+      </div>
+
       <div class="map-legend">
         🟢 تعمل | 🔴 متوقفة | 🟠 صيانة | ⚪ غير محددة
       </div>
 
-      <div id="waterMap">
-        جاري تجهيز الخريطة...
-      </div>
+      <div id="waterMap">جاري تجهيز الخريطة...</div>
 
       <div class="info-card">
         <h3>📍 قائمة نقاط المياه</h3>
-
-        <input
-          id="waterSearch"
+        <input id="waterSearch"
           placeholder="ابحث برقم نقطة المياه..."
-          oninput="renderWaterPointList(this.value)"
-        >
-
+          oninput="renderWaterPointList(this.value)">
         <div id="waterPointList"></div>
       </div>
 
@@ -291,38 +438,28 @@ function showWaterPage() {
     </div>
   `;
 
-  showModal();
-
   setTimeout(() => {
     if (!getElement("waterMap")) return;
     initWaterMap();
     renderWaterPointList();
-  }, 400);
+  }, 350);
 }
 
-// =========================================
-// 8. إنشاء خريطة المياه
-// =========================================
-
+// 9. MAP
 function initWaterMap() {
   const mapElement = getElement("waterMap");
-  if (!mapElement) return;
-
-  if (typeof L === "undefined") {
-    mapElement.innerHTML =
-      "تعذر تحميل الخريطة. تحقق من الإنترنت ومكتبة Leaflet.";
+  if (!mapElement || typeof L === "undefined") {
+    if (mapElement) mapElement.textContent = "تعذر تحميل الخريطة.";
     return;
   }
 
-  waterMap = L.map("waterMap", {
-    zoomControl: true
-  });
+  waterMap = L.map("waterMap");
 
   L.tileLayer(
     "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19
+      attribution:"&copy; OpenStreetMap contributors",
+      maxZoom:19
     }
   ).addTo(waterMap);
 
@@ -332,7 +469,6 @@ function initWaterMap() {
     const record = getWaterStatus(point.number);
 
     let color = "#808080";
-
     if (record.status === "تعمل") color = "#16a34a";
     if (record.status === "متوقفة") color = "#dc2626";
     if (record.status === "تحتاج صيانة") color = "#f59e0b";
@@ -340,25 +476,24 @@ function initWaterMap() {
     const marker = L.circleMarker(
       [point.lat, point.lng],
       {
-        radius: 9,
-        color: color,
-        fillColor: color,
-        fillOpacity: 0.85,
-        weight: 2
+        radius:9,
+        color,
+        fillColor:color,
+        fillOpacity:0.85,
+        weight:2
       }
     ).addTo(waterMap);
 
     marker.bindPopup(`
       <div dir="rtl">
         <h3>💧 BF N°${point.number}</h3>
-        <p>المعسكر: Goudrane</p>
         <p>الحالة: ${escapeWaterText(record.status)}</p>
         <p>المسؤول: ${escapeWaterText(record.responsible || "غير مسجل")}</p>
         <p>Latitude: ${point.lat}</p>
         <p>Longitude: ${point.lng}</p>
         <p>Elevation: ${point.elevation} m</p>
         <button onclick="editWaterPoint(${point.number})">
-          إدارة النقطة
+          ${isSanadAdmin ? "إدارة النقطة" : "عرض التفاصيل"}
         </button>
       </div>
     `);
@@ -367,11 +502,10 @@ function initWaterMap() {
   });
 
   if (markers.length) {
-    const group = L.featureGroup(markers);
-
-    waterMap.fitBounds(group.getBounds(), {
-      padding: [25, 25]
-    });
+    waterMap.fitBounds(
+      L.featureGroup(markers).getBounds(),
+      {padding:[25,25]}
+    );
   }
 
   setTimeout(() => {
@@ -379,10 +513,7 @@ function initWaterMap() {
   }, 300);
 }
 
-// =========================================
-// 9. قائمة وبحث نقاط المياه
-// =========================================
-
+// 10. WATER POINT LIST
 function renderWaterPointList(query = "") {
   const container = getElement("waterPointList");
   if (!container) return;
@@ -416,26 +547,44 @@ function renderWaterPointList(query = "") {
       : "لا يوجد مسؤول مسجل";
 
     item.append(title, status, responsible);
-
     item.onclick = () => editWaterPoint(point.number);
 
     container.appendChild(item);
   });
 }
 
-// =========================================
-// 10. إدارة نقطة المياه
-// =========================================
-
+// 11. VIEW / EDIT WATER POINT
 function editWaterPoint(number) {
   const point = waterPoints.find(p => p.number === number);
   if (!point) return;
 
   const record = getWaterStatus(number);
 
+  if (!isSanadAdmin) {
+    getElement("modalBody").innerHTML = `
+      <div class="service-page" dir="rtl">
+        <div class="page-icon">💧</div>
+        <h2>نقطة المياه BF N°${number}</h2>
+        <div class="info-card">
+          <p>الحالة: ${escapeWaterText(record.status)}</p>
+          <p>المسؤول: ${escapeWaterText(record.responsible || "غير مسجل")}</p>
+          <p>خط العرض: ${point.lat}</p>
+          <p>خط الطول: ${point.lng}</p>
+          <p>الارتفاع: ${point.elevation} متر</p>
+        </div>
+        <button class="action-button"
+          onclick="showServiceForm('المياه')">
+          الإبلاغ عن عطل
+        </button>
+        <button class="action-button"
+          onclick="showWaterPage()">العودة للخريطة</button>
+      </div>
+    `;
+    return;
+  }
+
   getElement("modalBody").innerHTML = `
     <div class="service-page" dir="rtl">
-
       <div class="page-icon">💧</div>
       <h2>إدارة نقطة المياه BF N°${number}</h2>
 
@@ -446,48 +595,26 @@ function editWaterPoint(number) {
       </div>
 
       <form id="waterManageForm">
-
         <label>حالة نقطة المياه</label>
-
         <select id="waterStatus" required>
-          <option value="غير محددة"
-            ${record.status === "غير محددة" ? "selected" : ""}>
-            غير محددة
-          </option>
-
-          <option value="تعمل"
-            ${record.status === "تعمل" ? "selected" : ""}>
-            تعمل
-          </option>
-
-          <option value="متوقفة"
-            ${record.status === "متوقفة" ? "selected" : ""}>
-            متوقفة
-          </option>
-
-          <option value="تحتاج صيانة"
-            ${record.status === "تحتاج صيانة" ? "selected" : ""}>
-            تحتاج صيانة
-          </option>
+          <option value="غير محددة" ${record.status==="غير محددة"?"selected":""}>غير محددة</option>
+          <option value="تعمل" ${record.status==="تعمل"?"selected":""}>تعمل</option>
+          <option value="متوقفة" ${record.status==="متوقفة"?"selected":""}>متوقفة</option>
+          <option value="تحتاج صيانة" ${record.status==="تحتاج صيانة"?"selected":""}>تحتاج صيانة</option>
         </select>
 
         <label>اسم المسؤول عن النقطة</label>
-
         <input id="waterResponsible"
           maxlength="100"
           value="${escapeWaterText(record.responsible)}"
           placeholder="اسم المسؤول">
 
-        <label>ملاحظات</label>
-
+        <label>ملاحظات (محفوظة على هذا الجهاز حالياً)</label>
         <textarea id="waterNotes"
           maxlength="1000"
           placeholder="اكتب الملاحظات">${escapeWaterText(record.notes)}</textarea>
 
-        <button class="submit" type="submit">
-          💾 حفظ البيانات
-        </button>
-
+        <button class="submit" type="submit">💾 حفظ البيانات</button>
       </form>
 
       <button class="action-button"
@@ -496,72 +623,80 @@ function editWaterPoint(number) {
       </button>
 
       <button class="action-button"
-        onclick="showWaterPage()">
-        ↩ العودة إلى خريطة المياه
-      </button>
-
+        onclick="showWaterPage()">↩ العودة للخريطة</button>
     </div>
   `;
 
-  getElement("waterManageForm").onsubmit = function(e) {
+  getElement("waterManageForm").onsubmit = async function(e) {
     e.preventDefault();
 
-    const records = getWaterRecords();
+    const status = getElement("waterStatus").value;
+    const responsible = getElement("waterResponsible").value.trim();
+    const notes = getElement("waterNotes").value.trim();
 
-    const old = records[number] || {
-      maintenance: []
-    };
+    const button = this.querySelector("button[type=submit]");
+    button.disabled = true;
+    button.textContent = "جاري الحفظ...";
 
-    records[number] = {
-      ...old,
-      status: getElement("waterStatus").value,
-      responsible: getElement("waterResponsible").value.trim(),
-      notes: getElement("waterNotes").value.trim(),
-      updated: new Date().toLocaleString("ar")
-    };
+    try {
+      if (!isSanadAdmin) {
+        throw new Error("ليس لديك صلاحية تعديل البيانات.");
+      }
 
-    if (!saveWaterRecords(records)) return;
+      const {error} = await supabaseClient
+        .from("water_points")
+        .update({status, responsible})
+        .eq("number", number);
 
-    alert("تم تحديث بيانات نقطة المياه بنجاح.");
-    showWaterPage();
+      if (error) throw error;
+
+      const local = getLocalWaterRecords();
+      local[number] = {
+        ...(local[number] || {}),
+        notes,
+        updated:new Date().toLocaleString("ar")
+      };
+
+      saveLocalWaterRecords(local);
+
+      alert("تم تحديث الحالة والمسؤول في قاعدة البيانات بنجاح.");
+      await showWaterPage();
+
+    } catch (error) {
+      console.error(error);
+      alert("فشل الحفظ: " + error.message);
+      button.disabled = false;
+      button.textContent = "💾 حفظ البيانات";
+    }
   };
 }
 
-// =========================================
-// 11. سجل الصيانة
-// =========================================
-
+// 12. MAINTENANCE - LOCAL FOR NOW
 function showWaterMaintenance(number) {
+  if (!isSanadAdmin) {
+    alert("هذه الخاصية متاحة للمدير فقط.");
+    return;
+  }
+
   const record = getWaterStatus(number);
 
   getElement("modalBody").innerHTML = `
     <div class="service-page" dir="rtl">
-
       <h2>🔧 سجل صيانة BF N°${number}</h2>
 
       <form id="maintenanceForm">
-
         <label>تفاصيل أعمال الصيانة</label>
-
         <textarea id="maintenanceText"
-          required maxlength="1000"
-          placeholder="اكتب تفاصيل الصيانة"></textarea>
+          required maxlength="1000"></textarea>
 
         <label>اسم الفني أو المسؤول</label>
+        <input id="maintenancePerson" maxlength="100">
 
-        <input id="maintenancePerson"
-          maxlength="100"
-          placeholder="اسم المسؤول">
-
-        <button class="submit" type="submit">
-          حفظ سجل الصيانة
-        </button>
-
+        <button class="submit" type="submit">حفظ سجل الصيانة</button>
       </form>
 
       <div class="info-card">
         <h3>سجل الأعمال السابقة</h3>
-
         ${
           (record.maintenance || []).length
           ? record.maintenance.map(item => `
@@ -579,105 +714,98 @@ function showWaterMaintenance(number) {
         onclick="editWaterPoint(${number})">
         ↩ العودة إلى بيانات النقطة
       </button>
-
     </div>
   `;
 
   getElement("maintenanceForm").onsubmit = function(e) {
     e.preventDefault();
 
-    const records = getWaterRecords();
-
-    if (!records[number]) {
-      records[number] = {
-        status: "غير محددة",
-        responsible: "",
-        notes: "",
-        updated: "",
-        maintenance: []
-      };
-    }
-
+    const records = getLocalWaterRecords();
+    records[number] ||= {
+      maintenance:[]
+    };
     records[number].maintenance ||= [];
 
     records[number].maintenance.unshift({
-      text: getElement("maintenanceText").value.trim(),
-      person: getElement("maintenancePerson").value.trim(),
-      date: new Date().toLocaleString("ar")
+      text:getElement("maintenanceText").value.trim(),
+      person:getElement("maintenancePerson").value.trim(),
+      date:new Date().toLocaleString("ar")
     });
 
-    if (!saveWaterRecords(records)) return;
+    if (!saveLocalWaterRecords(records)) return;
 
-    alert("تم حفظ سجل الصيانة.");
+    waterRecords[number] = {
+      ...getWaterStatus(number),
+      maintenance:records[number].maintenance
+    };
+
+    alert("تم حفظ سجل الصيانة على هذا الجهاز.");
     showWaterMaintenance(number);
   };
 }
 
-// =========================================
-// 12. قسم الصحة
-// =========================================
-
+// 13. HEALTH
 function showHealthPage() {
   getElement("modalBody").innerHTML = `
     <div class="service-page" dir="rtl">
-
       <div class="page-icon">🏥</div>
-
       <h2>قسم الصحة</h2>
       <p>المعلومات والخدمات الصحية للمجتمع.</p>
 
       <div class="info-card">
         <h3>🏥 المراكز الصحية</h3>
-        <p>
-          سيتم إضافة أسماء المراكز الصحية وعناوينها
-          وأرقام الاتصال بعد التحقق من المعلومات.
-        </p>
+        <p>سيتم إضافة أسماء المراكز وعناوينها وأرقام الاتصال بعد التحقق.</p>
         <span class="status">الدليل قيد الإعداد</span>
       </div>
 
       <div class="info-card">
         <h3>🩺 المعلومات الصحية</h3>
-        <p>
-          مساحة لنشر التوعية الصحية والمعلومات
-          والإرشادات من مصادر موثوقة.
-        </p>
+        <p>مساحة لنشر التوعية الصحية والمعلومات من مصادر موثوقة.</p>
       </div>
 
       <div class="info-card">
         <h3>📩 طلب معلومات صحية</h3>
-        <p>يمكنك إرسال استفسار أو الإبلاغ عن نقص في الخدمات الصحية.</p>
-
         <button class="action-button"
-          onclick="showServiceForm('الصحة')">
-          إرسال طلب
-        </button>
+          onclick="showServiceForm('الصحة')">إرسال طلب</button>
       </div>
 
       <div class="notice">
         هذه المنصة ليست خدمة طوارئ أو بديلاً عن الطبيب.
         في الحالات العاجلة توجه إلى أقرب مرفق صحي.
       </div>
-
     </div>
   `;
-
   showModal();
 }
 
-// =========================================
-// 13. نماذج بلاغات الصحة والمياه
-// =========================================
+// 14. REPORTS - LOCAL FOR NOW
+function getReports() {
+  try {
+    return JSON.parse(localStorage.getItem("sanad_reports") || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveReport(report) {
+  try {
+    const reports = getReports();
+    reports.unshift(report);
+    localStorage.setItem("sanad_reports", JSON.stringify(reports));
+    return true;
+  } catch {
+    alert("تعذر حفظ المشاركة.");
+    return false;
+  }
+}
 
 function showServiceForm(category) {
   getElement("modalBody").innerHTML = `
     <div class="service-page" dir="rtl">
-
-      <h3>إرسال بلاغ - ${category}</h3>
+      <h3>إرسال بلاغ - ${escapeWaterText(category)}</h3>
 
       <form id="serviceForm">
-
         <label>نوع البلاغ</label>
-
         <select id="serviceType" required>
           ${
             category === "المياه"
@@ -697,33 +825,18 @@ function showServiceForm(category) {
         </select>
 
         <label>الموقع أو المنطقة</label>
-
-        <input id="serviceLocation"
-          maxlength="100"
-          placeholder="اسم المعسكر أو المنطقة">
+        <input id="serviceLocation" maxlength="100">
 
         <label>عنوان البلاغ</label>
-
-        <input id="serviceTitle"
-          required maxlength="80"
-          placeholder="اكتب عنوان البلاغ">
+        <input id="serviceTitle" required maxlength="80">
 
         <label>التفاصيل</label>
+        <textarea id="serviceText" required maxlength="1000"></textarea>
 
-        <textarea id="serviceText"
-          required maxlength="1000"
-          placeholder="اشرح المشكلة بالتفصيل"></textarea>
-
-        <button class="submit" type="submit">
-          حفظ البلاغ
-        </button>
-
+        <button class="submit" type="submit">حفظ البلاغ</button>
       </form>
 
-      <p class="notice">
-        البلاغ سيُحفظ محلياً على جهازك فقط في هذه النسخة.
-      </p>
-
+      <p class="notice">البلاغات محفوظة محلياً في هذه النسخة.</p>
     </div>
   `;
 
@@ -732,69 +845,30 @@ function showServiceForm(category) {
 
     const report = {
       category,
-      type: getElement("serviceType").value,
-      location: getElement("serviceLocation").value.trim(),
-      title: getElement("serviceTitle").value.trim(),
-      text: getElement("serviceText").value.trim(),
-      date: new Date().toLocaleDateString("ar")
+      type:getElement("serviceType").value,
+      location:getElement("serviceLocation").value.trim(),
+      title:getElement("serviceTitle").value.trim(),
+      text:getElement("serviceText").value.trim(),
+      date:new Date().toLocaleDateString("ar")
     };
 
     if (!report.title || !report.text) return;
-
     if (!saveReport(report)) return;
 
     closeModal();
     renderReports();
-
-    alert("تم حفظ البلاغ على هذا الجهاز بنجاح.");
+    alert("تم حفظ البلاغ على هذا الجهاز.");
   };
 }
 
-// =========================================
-// 14. نظام حفظ المشاركات والبلاغات
-// =========================================
-
-function getReports() {
-  try {
-    return JSON.parse(
-      localStorage.getItem("sanad_reports") || "[]"
-    );
-  } catch (error) {
-    return [];
-  }
-}
-
-function saveReport(report) {
-  try {
-    const reports = getReports();
-    reports.unshift(report);
-
-    localStorage.setItem(
-      "sanad_reports",
-      JSON.stringify(reports)
-    );
-
-    return true;
-  } catch (error) {
-    alert("تعذر حفظ المشاركة.");
-    return false;
-  }
-}
-
-// =========================================
-// 15. المشاركة المجتمعية
-// =========================================
-
+// 15. COMMUNITY
 function openReport() {
   getElement("modalBody").innerHTML = `
     <div class="service-page" dir="rtl">
-
       <h3>مشاركة مجتمعية</h3>
 
       <form id="reportForm">
-
         <label>نوع المشاركة</label>
-
         <select id="reportType" required>
           <option value="مقترح">مقترح</option>
           <option value="شكوى">شكوى</option>
@@ -803,23 +877,13 @@ function openReport() {
         </select>
 
         <label>عنوان المشاركة</label>
-
-        <input id="reportTitle"
-          required maxlength="80"
-          placeholder="اكتب العنوان">
+        <input id="reportTitle" required maxlength="80">
 
         <label>التفاصيل</label>
+        <textarea id="reportText" required maxlength="1000"></textarea>
 
-        <textarea id="reportText"
-          required maxlength="1000"
-          placeholder="اكتب التفاصيل"></textarea>
-
-        <button class="submit" type="submit">
-          إرسال
-        </button>
-
+        <button class="submit" type="submit">إرسال</button>
       </form>
-
     </div>
   `;
 
@@ -829,26 +893,20 @@ function openReport() {
     e.preventDefault();
 
     const report = {
-      type: getElement("reportType").value,
-      title: getElement("reportTitle").value.trim(),
-      text: getElement("reportText").value.trim(),
-      date: new Date().toLocaleDateString("ar")
+      type:getElement("reportType").value,
+      title:getElement("reportTitle").value.trim(),
+      text:getElement("reportText").value.trim(),
+      date:new Date().toLocaleDateString("ar")
     };
 
     if (!report.title || !report.text) return;
-
     if (!saveReport(report)) return;
 
     closeModal();
     renderReports();
-
-    alert("تم حفظ مشاركتك بنجاح.");
+    alert("تم حفظ مشاركتك على هذا الجهاز.");
   };
 }
-
-// =========================================
-// 16. عرض آخر المشاركات
-// =========================================
 
 function renderReports() {
   const container = getElement("reports");
@@ -890,70 +948,24 @@ function renderReports() {
   });
 }
 
-// =========================================
-// 17. الصفحة الرئيسية
-// =========================================
-
+// 16. HOME AND SEARCH
 function goHome() {
   const search = getElement("searchInput");
-
   if (search) search.value = "";
 
   renderServices();
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function showAll() {
   renderServices();
 
   const section = document.querySelector(".section");
-
   if (section) {
-    section.scrollIntoView({
-      behavior: "smooth"
-    });
+    section.scrollIntoView({behavior:"smooth"});
   }
 }
-
-// =========================================
-// 18. عن منصة سند
-// =========================================
-
-function showAbout() {
-  getElement("modalBody").innerHTML = `
-    <div class="service-page" dir="rtl">
-
-      <div class="page-icon">🤝</div>
-
-      <h2>عن منصة سند SANAD</h2>
-
-      <p>
-        منصة مجتمعية تهدف إلى تسهيل وصول السودانيين
-        داخل السودان وخارجه إلى المعلومات والخدمات والفرص.
-      </p>
-
-      <h3>رؤيتنا</h3>
-
-      <p>
-        بناء مجتمع مترابط يحصل أفراده على المعلومات
-        والخدمات والفرص بسهولة وشفافية.
-      </p>
-
-      <h3>معاً لخدمة الإنسان ❤️</h3>
-
-    </div>
-  `;
-
-  showModal();
-}
-
-// =========================================
-// 19. البحث عن الخدمات
-// =========================================
 
 function searchServices() {
   const search = getElement("searchInput");
@@ -970,66 +982,76 @@ function searchServices() {
   renderServices(results);
 
   const container = getElement("services");
-
   if (container) {
     container.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
+      behavior:"smooth",
+      block:"start"
     });
   }
 }
 
-// =========================================
-// 20. تغيير اللغة
-// =========================================
+// 17. ABOUT AND LANGUAGE
+function showAbout() {
+  getElement("modalBody").innerHTML = `
+    <div class="service-page" dir="rtl">
+      <div class="page-icon">🤝</div>
+      <h2>عن منصة سند SANAD</h2>
+      <p>
+        منصة مجتمعية تهدف إلى تسهيل وصول السودانيين
+        داخل السودان وخارجه إلى المعلومات والخدمات والفرص.
+      </p>
+      <h3>رؤيتنا</h3>
+      <p>
+        بناء مجتمع مترابط يحصل أفراده على المعلومات
+        والخدمات والفرص بسهولة وشفافية.
+      </p>
+      <h3>معاً لخدمة الإنسان ❤️</h3>
+    </div>
+  `;
+  showModal();
+}
 
 function changeLanguage() {
   alert("سيتم إضافة الإنجليزية والفرنسية في المرحلة القادمة.");
 }
 
-// =========================================
-// 21. تشغيل التطبيق
-// =========================================
-
-// =========================================
-// SANAD - Supabase Connection Test
-// =========================================
-
+// 18. CONNECTION TEST
 async function testSupabaseConnection() {
   try {
-    const { data, error } = await supabaseClient
+    const {data,error} = await supabaseClient
       .from("water_points")
-      .select("id")
+      .select("number")
       .limit(1);
 
-    if (error) {
-      console.error("Supabase error:", error);
-      alert("فشل الاتصال: " + error.message);
-      return false;
-    }
+    if (error) throw error;
 
     console.log("SANAD Supabase connected:", data);
     alert("نجح الاتصال بقاعدة بيانات SANAD!");
     return true;
 
   } catch (error) {
-    console.error(error);
-    alert("حدث خطأ: " + error.message);
+    console.error("Supabase connection:", error);
+    alert("فشل الاتصال: " + error.message);
     return false;
   }
 }
 
-// =========================================
-// تشغيل التطبيق
-// =========================================
-
-function initSanad() {
+// 19. APP START
+async function initSanad() {
   renderServices();
   renderReports();
 
+  await checkAdminStatus();
+
+  supabaseClient.auth.onAuthStateChange(() => {
+    setTimeout(async () => {
+      await checkAdminStatus();
+    }, 0);
+  });
+
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js")
-      .catch(error => console.log("SW:", error));
+      .catch(error => console.log("Service Worker:", error));
   }
 }
 
@@ -1038,5 +1060,3 @@ if (document.readyState === "loading") {
 } else {
   initSanad();
 }
-
-  
