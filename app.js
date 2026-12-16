@@ -990,41 +990,42 @@ function changeLanguage() {
 // =========================================
 // 21. تشغيل التطبيق
 // =========================================
+
 // =========================================
-// اختبار الاتصال بقاعدة بيانات SANAD
+// SANAD - Supabase Connection Test
 // =========================================
 
 async function testSupabaseConnection() {
-  const { data, error } = await supabaseClient
-    .from("water_points")
-    .select("id")
-    .limit(1);
-
-  if (error) {
-    alert("فشل الاتصال بـ Supabase: " + error.message);
-    console.error(error);
-    return;
-  }
-
-  alert("نجح الاتصال بقاعدة بيانات SANAD!");
-  console.log("Supabase connected:", data);
-}
+  try {
+    const { data, error } = await supabaseClient
       .from("water_points")
       .select("id")
       .limit(1);
 
-    if (error) throw error;
+    if (error) {
+      console.error("Supabase error:", error);
+      alert("فشل الاتصال: " + error.message);
+      return false;
+    }
 
-    console.log("SANAD: Supabase connected successfully", data);
+    console.log("SANAD Supabase connected:", data);
+    alert("نجح الاتصال بقاعدة بيانات SANAD!");
+    return true;
 
   } catch (error) {
-    console.error("SANAD: Supabase connection failed:", error.message);
+    console.error(error);
+    alert("حدث خطأ: " + error.message);
+    return false;
   }
 }
+
+// =========================================
+// تشغيل التطبيق
+// =========================================
+
 function initSanad() {
   renderServices();
   renderReports();
-  testSupabaseConnection();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js")
@@ -1037,4 +1038,5 @@ if (document.readyState === "loading") {
 } else {
   initSanad();
 }
+
   
